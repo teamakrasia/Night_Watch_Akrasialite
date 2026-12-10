@@ -132,7 +132,7 @@ Every valid event gets HTTP 200 and one JSON object:
 ```
 
 - `decision` — `APPROVE` / `HOLD` / `DECLINE` for money-out events; `APPROVE` for money coming in; `ACK` for everything else.
-- `reason_codes` — rule reasons in matched order, or one system code from the pipeline; `["NONE"]` when there is nothing to report.
+- `reason_codes` - for rule-engine decisions, reasons from matched rules whose decision is the winning rule-engine decision (in matched order, de-duplicated); or one system/pipeline code (e.g. `ACCOUNT_FROZEN`, `INSUFFICIENT_FUNDS`, `HOLD_CAPACITY_EXCEEDED`). `["NONE"]` when there is nothing to report; if multiple reason codes are present, `NONE` is not included.
 - `matched_rules` — rule ids in evaluation order (priority ascending, ties by id).
 - `actions` — `[]` or one `{"type":"FREEZE","account_id":"…"}`.
 - `balance_after` — available balance after the event (money events only).
@@ -214,7 +214,7 @@ Compilation is deliberately **lenient**: a best-effort rule is worth more than a
 - A rule whose condition is true is recorded in `matched_rules`.
 - A `stop` rule ends evaluation immediately; a non-matching stop rule has no effect.
 - The final decision is the most severe among matched rules (`DECLINE` > `HOLD` > `APPROVE`).
-- `reason_codes` are the matched rules' fraud reasons, de-duplicated, in matched order.
+- `reason_codes` are the winning rule-engine decision's reasons, taken only from matched rules whose decision equals that winning decision, de-duplicated, in matched order (if multiple reason codes are present, `NONE` is not included).
 - A freeze applies only when the final decision is `DECLINE` and a matched `DECLINE` rule asked for it.
 - With no match, the ruleset's `default` decision and reason apply.
 
@@ -501,6 +501,11 @@ The multi-stage build produces a static, stripped binary and runs it as the dist
 - **Order is owned by the session, not the network.** `received_at` is ignored for identity and ordering; only `seq` and `ts` matter, exactly as the spec requires.
 - **Facts are state-before-effect.** `account.balance` and the other facts are computed just before step 7 mutates the ledger, so they describe the moment the rules saw.
 - **No hidden fraud checks.** The service applies only what the live ruleset says. When the desk's text and intent seem to differ, the text wins.
+
+## Development tooling
+
+- **Tooling:** OpenCode
+- **AI models used:** DeepSeek V4.1, Iceman
 
 ---
 
