@@ -315,6 +315,11 @@ func (rs *Ruleset) Evaluate(get func(string) (any, bool)) Outcome {
 	seen := map[string]bool{}
 	for _, r := range matched {
 		out.Matched = append(out.Matched, r.ID)
+		// reason_codes come only from matched rules whose decision is the
+		// winning rule-engine decision (not from every matched rule).
+		if r.Then.Decision != best {
+			continue
+		}
 		if r.Then.Reason != "" && r.Then.Reason != "NONE" && !seen[r.Then.Reason] {
 			seen[r.Then.Reason] = true
 			out.Reasons = append(out.Reasons, r.Then.Reason)
@@ -322,6 +327,17 @@ func (rs *Ruleset) Evaluate(get func(string) (any, bool)) Outcome {
 	}
 	if len(out.Reasons) == 0 {
 		out.Reasons = []string{"NONE"}
+	}
+	if len(out.Reasons) > 1 {
+		compact := make([]string, 0, len(out.Reasons))
+		for _, reason := range out.Reasons {
+			if reason != "NONE" {
+				compact = append(compact, reason)
+			}
+		}
+		if len(compact) > 0 {
+			out.Reasons = compact
+		}
 	}
 	for _, r := range matched {
 		if r.Then.Decision == "DECLINE" && r.Then.Freeze {
